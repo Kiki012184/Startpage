@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta id="viewport" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="robots" content="noindex, nofollow">
+    <title>i3wm Startpage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1+Code:wght@400;700&family=M+PLUS+Rounded+1c:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d0b16;
+            --border-inactive: #2d2a3e;
+            --border-active: #f1c40f;
+            --text-main: #e0e0e0;
+            --text-muted: #888888;
+            --accent: #f1c40f;
+            --purple: #6c5ce7;
+            --font-header: 'M PLUS Rounded 1c', sans-serif;
+            --font-body: 'M PLUS 1 Code', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding: 20px;
+            transition: width 0.3s ease;
+        }
+
+        /* Desktop Mode Simulation for Mobile */
+        body.desktop-mode {
+            width: 1280px !important;
+            margin: 0 auto;
+            transform: scale(calc(100vw / 1280));
+            transform-origin: top center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            text-align: center;
+        }
+
+        #datetime-row {
+            font-family: var(--font-header);
+            font-size: clamp(1.2rem, 4vw, 2rem);
+            margin-bottom: 1.5rem;
+            color: var(--text-main);
+        }
+
+        #time-part {
+            color: var(--accent);
+            margin-left: 15px;
+            font-weight: bold;
+        }
+
+        .search-container {
+            position: relative;
+            margin-bottom: 1rem;
+            width: 100%;
+        }
+
+        .search-box-wrapper {
+            display: flex;
+            position: relative;
+            align-items: stretch;
+        }
+
+        #search-input {
+            flex-grow: 1;
+            background: #161423;
+            border: 2px solid var(--border-inactive);
+            padding: 18px;
+            color: var(--accent);
+            font-family: var(--font-body);
+            font-size: 1.2rem;
+            outline: none;
+            transition: all 0.2s;
+            border-radius: 0;
+            appearance: none;
+        }
+
+        #search-input:focus {
+            border-color: var(--border-active);
+            background: #1c1a2e;
+        }
+
+        #desktop-toggle {
+            background: #1c1a2e;
+            border: 2px solid var(--border-inactive);
+            border-left: none;
+            color: var(--text-muted);
+            padding: 0 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        #desktop-toggle:hover, #desktop-toggle.active {
+            color: var(--accent);
+            border-color: var(--border-active);
+        }
+
+        #desktop-toggle svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .results-meta {
+            text-align: left;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+            padding-left: 2px;
+        }
+
+        .sites-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 10px;
+            max-height: 55vh;
+            overflow-y: auto;
+            padding-bottom: 20px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border-inactive) transparent;
+        }
+
+        .sites-grid::-webkit-scrollbar { width: 4px; }
+        .sites-grid::-webkit-scrollbar-thumb { background: var(--border-inactive); }
+
+        .site-card {
+            border: 1px solid var(--border-inactive);
+            padding: 12px 8px;
+            text-decoration: none;
+            color: var(--text-main);
+            transition: all 0.15s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(22, 20, 35, 0.5);
+        }
+
+        .site-card:active, .site-card:hover {
+            background: var(--purple);
+            border-color: var(--accent);
+        }
+
+        .site-name {
+            font-weight: bold;
+            font-size: 0.75rem;
+            text-align: center;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+        }
+
+        .kbd-hint {
+            position: fixed;
+            bottom: 10px;
+            color: var(--text-muted);
+            font-size: 0.65rem;
+            text-align: center;
+            width: 100%;
+            opacity: 0.6;
+        }
+
+        @media (max-width: 768px) {
+            .sites-grid { grid-template-columns: repeat(3, 1fr); }
+            #datetime-row { font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="datetime-row">
+            <span id="date-part">---, --- 00</span>
+            <span id="time-part">00:00</span>
+        </div>
+
+        <div class="search-container">
+            <div class="search-box-wrapper">
+                <input type="text" id="search-input" placeholder="Search or Enter URL..." autofocus autocomplete="off" spellcheck="false">
+                <button id="desktop-toggle" title="Toggle Desktop Mode">
+                    <!-- Desktop Icon -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="results-meta" id="results-count">
+            0/0 nodes online
+        </div>
+
+        <div class="sites-grid" id="sites-container">
+            <!-- Injected via JS -->
+        </div>
+    </div>
+
+    <div class="kbd-hint">
+        /g (google) | /we (wiki en) | /wa (amazon) | /yt (youtube) | Enter URL to browse directly
+    </div>
+
+    <script>
+        const config = {
+            searchEngines: {
+                '/g': 'https://www.google.com/search?q=',
+                '/b': 'https://www.baidu.com/s?wd=',
+                '/bi': 'https://www.bing.com/search?q=',
+                '/y': 'https://yandex.com/search/?text=',
+                '/we': 'https://en.wikipedia.org/wiki/Special:Search?search=',
+                '/wi': 'https://id.wikipedia.org/wiki/Istimewa:Cari?search=',
+                '/wa': 'https://www.amazon.com/s?k=',
+                '/yt': 'https://www.youtube.com/results?search_query=',
+                '/r': 'https://www.reddit.com/search/?q=',
+                '/ni': 'https://www.nicovideo.jp/search/',
+                '/x': 'https://x.com/search?q=',
+                'default': 'https://duckduckgo.com/?q='
+            },
+            sites: [
+                // Originals
+                { name: 'YouTube', url: 'https://youtube.com' }, { name: 'Reddit', url: 'https://reddit.com' },
+                { name: 'X / Twitter', url: 'https://x.com' }, { name: 'Facebook', url: 'https://facebook.com' },
+                { name: 'Instagram', url: 'https://instagram.com' }, { name: 'TikTok', url: 'https://tiktok.com' },
+                { name: 'Duolingo', url: 'https://duolingo.com' }, { name: 'Chess.com', url: 'https://chess.com' },
+                { name: 'Gemini', url: 'https://gemini.google.com' }, { name: 'ChatGPT', url: 'https://chat.openai.com' },
+                { name: 'Claude', url: 'https://claude.ai' }, { name: 'FictionLab AI', url: 'https://fictionlab.ai' },
+                { name: 'TinyWow', url: 'https://tinywow.com' }, { name: 'Canva', url: 'https://canva.com' },
+                { name: 'Dither it', url: 'https://ditherit.com' }, { name: 'Itch.io', url: 'https://itch.io' },
+                { name: 'Steam', url: 'https://store.steampowered.com' }, { name: 'GOG', url: 'https://gog.com' },
+                { name: 'Trakteer', url: 'https://trakteer.id' }, { name: 'Flightradar24', url: 'https://flightradar24.com' },
+                { name: 'Chunkbase', url: 'https://chunkbase.com' }, { name: 'Amazon', url: 'https://amazon.com' },
+                { name: 'ArchWiki', url: 'https://wiki.archlinux.org' }, { name: 'ArchRepo', url: 'https://archlinux.org/packages/' },
+                { name: 'AWS Dashboard', url: 'https://console.aws.amazon.com' }, { name: 'TheoTown Forum', url: 'https://forum.theotown.com' },
+                { name: 'PCA Svetikas', url: 'https://pca.svetikas.lt' }, { name: 'TheoTown Doc', url: 'https://doc.theotown.com' },
+                { name: 'Wikipedia', url: 'https://wikipedia.org' }, { name: 'Tempo News', url: 'https://tempo.co' },
+                { name: 'Drive', url: 'https://drive.google.com' }, { name: 'Gmail', url: 'https://gmail.com' },
+                { name: 'Proton Mail', url: 'https://mail.proton.me' }, { name: 'Google One', url: 'https://one.google.com' },
+                { name: 'Google Account', url: 'https://myaccount.google.com' }, { name: 'Telegram', url: 'https://web.telegram.org' },
+                { name: 'GitHub', url: 'https://github.com' }, { name: 'StackOverflow', url: 'https://stackoverflow.com' },
+                { name: 'XDA', url: 'https://xda-developers.com' }, { name: 'JSONLint', url: 'https://jsonlint.com' },
+                { name: 'WebFormatter', url: 'https://webformatter.com' }, { name: 'AndroidAuth', url: 'https://androidauthority.com' },
+                { name: 'Mediafire', url: 'https://mediafire.com' }, { name: 'Mega', url: 'https://mega.nz' },
+                { name: 'WebArchive', url: 'https://archive.org' }, { name: 'Discord', url: 'https://discord.com' },
+                { name: 'F-Droid', url: 'https://f-droid.org' }, { name: 'Shopee ID', url: 'https://shopee.co.id' },
+                { name: 'Wallhaven', url: 'https://wallhaven.cc' }, { name: 'MangaDex', url: 'https://mangadex.org' },
+                { name: 'Google Lens', url: 'https://lens.google.com' }, { name: 'Kancolle Wiki', url: 'https://en.kancollewiki.net' },
+                { name: 'TopLoker', url: 'https://toploker.com' }, { name: 'LinkedIn', url: 'https://linkedin.com' },
+                { name: 'Alibaba', url: 'https://alibaba.com' }, { name: 'Perchance AI', url: 'https://perchance.org' },
+                { name: 'Pixiv', url: 'https://pixiv.net' }, { name: 'DeviantArt', url: 'https://deviantart.com' },
+                { name: 'Bilibili', url: 'https://bilibili.com' }, { name: 'Niconico', url: 'https://nicovideo.jp' },
+                
+                // New additions
+                { name: 'Desmos', url: 'https://desmos.com/calculator' },
+                { name: 'Amazon JP', url: 'https://amazon.co.jp' },
+                { name: 'Amazon SG', url: 'https://amazon.sg' },
+                { name: 'Alibaba', url: 'https://alibaba.com' },
+                { name: 'Liputan6', url: 'https://liputan6.com' },
+                { name: 'Kompas', url: 'https://kompas.com' },
+                { name: 'TVOne ID', url: 'https://tvonenews.com' },
+                { name: 'Minecraft Wiki', url: 'https://minecraft.wiki' },
+                { name: 'PayPal', url: 'https://paypal.com' },
+                { name: 'OpenTTD Forum', url: 'https://www.tt-forums.net' },
+                { name: 'DeepL', url: 'https://deepl.com' },
+                { name: 'OpenStreetMap', url: 'https://openstreetmap.org' },
+                { name: 'Open Weather', url: 'https://openweathermap.org' },
+                { name: 'Google Maps', url: 'https://maps.google.com' },
+                { name: 'Google Earth', url: 'https://earth.google.com' },
+                { name: 'Google Fonts', url: 'https://fonts.google.com' }
+            ]
+        };
+
+        const clockEl = document.getElementById('time-part');
+        const dateEl = document.getElementById('date-part');
+        const searchInput = document.getElementById('search-input');
+        const desktopToggle = document.getElementById('desktop-toggle');
+        const sitesContainer = document.getElementById('sites-container');
+        const resultsCountEl = document.getElementById('results-count');
+
+        function getOrdinal(d) {
+            if (d > 3 && d < 21) return 'th';
+            switch (d % 10) {
+                case 1:  return "st"; case 2:  return "nd"; case 3:  return "rd"; default: return "th";
+            }
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            dateEl.textContent = `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}${getOrdinal(now.getDate())}`;
+            clockEl.textContent = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+        }
+
+        function openLink(url, inGroup = true) {
+            const target = inGroup ? 'startpage_group' : '_blank';
+            window.open(url, target);
+        }
+
+        function renderSites(filter = '') {
+            sitesContainer.innerHTML = '';
+            // Sort alphabetized by name
+            const sortedSites = [...config.sites].sort((a, b) => a.name.localeCompare(b.name));
+            const filtered = sortedSites.filter(site => 
+                site.name.toLowerCase().includes(filter.toLowerCase())
+            );
+
+            filtered.forEach(site => {
+                const card = document.createElement('a');
+                card.href = site.url;
+                card.className = 'site-card';
+                card.onclick = (e) => {
+                    e.preventDefault();
+                    openLink(site.url);
+                };
+                card.innerHTML = `<span class="site-name">${site.name}</span>`;
+                sitesContainer.appendChild(card);
+            });
+
+            resultsCountEl.textContent = `${filtered.length}/${config.sites.length} nodes online`;
+        }
+
+        // Desktop Mode Toggle for Mobile
+        desktopToggle.addEventListener('click', () => {
+            const isDesktop = document.body.classList.toggle('desktop-mode');
+            desktopToggle.classList.toggle('active');
+            
+            // Adjust viewport meta to allow scaling when in desktop mode
+            const viewportMeta = document.getElementById('viewport');
+            if (isDesktop) {
+                viewportMeta.content = "width=1280";
+            } else {
+                viewportMeta.content = "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no";
+            }
+        });
+
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const val = searchInput.value.trim();
+                if (!val) return;
+
+                const urlPattern = /^(https?:\/\/)?([\w\d-]+\.)+[\w\d]{2,}(\/.*)?$/i;
+                const isProbablyUrl = urlPattern.test(val) && !/^\d+[\/*+-]\d+/.test(val);
+
+                if (isProbablyUrl) {
+                    const protocol = val.startsWith('http') ? '' : 'https://';
+                    openLink(protocol + val, false);
+                    return;
+                }
+
+                const parts = val.split(' ');
+                const cmd = parts[0];
+                const query = parts.slice(1).join(' ');
+
+                if (config.searchEngines[cmd]) {
+                    openLink(config.searchEngines[cmd] + encodeURIComponent(query || cmd));
+                } else {
+                    const match = config.sites.find(s => s.name.toLowerCase() === val.toLowerCase());
+                    if (match) {
+                        openLink(match.url);
+                    } else {
+                        openLink(config.searchEngines['default'] + encodeURIComponent(val));
+                    }
+                }
+            }
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            renderSites(e.target.value);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                searchInput.value = '';
+                renderSites('');
+            }
+            if (document.activeElement.tagName !== 'INPUT' && e.key.length === 1 && !e.ctrlKey && !e.altKey) {
+                searchInput.focus();
+            }
+        });
+
+        setInterval(updateClock, 1000);
+        updateClock();
+        renderSites();
+    </script>
+</body>
+  </html>
